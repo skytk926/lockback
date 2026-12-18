@@ -1,1 +1,31 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lockback｜日语学习阅读</title><link rel="stylesheet" href="styles.css"></head><body><header><a href="./">Lockback <small>日语学习阅读</small></a><nav><a href="#archive">文章</a><a href="#collect">收集内容</a></nav></header><main><section class="hero"><p class="eyebrow">YOUR DAILY JAPANESE READING</p><h1>把每天学过的日语，<br>变成读得懂的文章。</h1><p>收集单词、句子和语法。每天凌晨 3 点，自动整理前一天的内容。</p><a href="#collect">开始收集 ↓</a></section><section id="collect" class="panel"><p class="eyebrow">COLLECT</p><h2>添加学习内容</h2><label for="study-date">学习日期</label><input id="study-date" type="date"><label for="study-content">今天问过的日语单词、句子或语法</label><textarea id="study-content" rows="7" placeholder="例如：乗り越すと乗り過ごすの違い\nこれで一つの区切りがつきました。\n親しみ、快復、従来"></textarea><label for="github-token">GitHub Fine-grained Personal Access Token</label><input id="github-token" type="password" autocomplete="off" placeholder="github_pat_..."><p class="hint">Token 仅保存在当前浏览器标签页会话中，不会写入仓库。只授予 lockback 仓库的 Contents: Read and write 权限。</p><button id="save-button">保存学习内容</button><span id="save-status" role="status"></span></section><section id="archive"><p class="eyebrow">DAILY ARTICLES</p><h2>每日文章</h2><div id="article-list">正在读取文章列表……</div><article id="article-view" hidden></article></section></main><footer>Lockback · 每天积累一点日语</footer><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lockback｜日语学习阅读</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <a href="./">Lockback <small>日语学习阅读</small></a>
+    <nav><a href="#archive">每日文章</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">YOUR DAILY JAPANESE READING</p>
+      <h1>把每天学过的日语，<br>变成读得懂的文章。</h1>
+      <p>每天整理日语词汇、句子和语法，生成适合 N3～N2 学习者阅读的短文。</p>
+      <a href="#archive">查看每日文章 ↓</a>
+    </section>
+    <section id="archive">
+      <p class="eyebrow">DAILY ARTICLES</p>
+      <h2>每日文章</h2>
+      <div id="article-list">正在读取文章列表……</div>
+      <article id="article-view" hidden></article>
+    </section>
+  </main>
+  <footer>Lockback · 每天积累一点日语</footer>
+  <script src="app.js"></script>
+</body>
+</html>
