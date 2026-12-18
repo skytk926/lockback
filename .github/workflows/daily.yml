@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Generate yesterday's article (JST)
+      - name: Generate yesterday's article and vocabulary review (JST)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python scripts/generate.py
@@ -22,8 +22,8 @@ jobs:
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add articles/
-            git commit -m "Add Japanese study article"
+            git add articles/ vocabulary/
+            git commit -m "Add Japanese study article and vocabulary review"
             git push
           else
             echo "No generated article changes."
