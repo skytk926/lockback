@@ -46,14 +46,14 @@ async function fetchTextWithFallback(path) {
   }
 }
 
-async function openArticle(path) {
-  const view = document.getElementById("article-view");
+async function openContent(path, viewId, folder = "articles") {
+  const view = document.getElementById(viewId);
   view.hidden = false;
   view.innerHTML = "<p>正在打开文章……</p>";
   view.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const safePath = path.split("/").map(encodeURIComponent).join("/");
-    const content = await fetchTextWithFallback("articles/" + safePath);
+    const content = await fetchTextWithFallback(folder + "/" + safePath);
     view.innerHTML = md(content);
   } catch (error) {
     view.textContent = error.message;
@@ -77,7 +77,33 @@ async function loadArticles() {
     list.querySelectorAll("[data-path]").forEach(link => {
       link.addEventListener("click", event => {
         event.preventDefault();
-        openArticle(link.dataset.path);
+        openContent(link.dataset.path, "article-view");
+      });
+    });
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+
+
+async function loadVocabulary() {
+  const list = document.getElementById("vocabulary-list");
+  try {
+    const raw = await fetchTextWithFallback("vocabulary/index.json");
+    const entries = JSON.parse(raw);
+    if (!entries.length) {
+      list.innerHTML = '<p class="hint">目前还没有词汇记录。</p>';
+      return;
+    }
+    list.innerHTML = entries.map(entry =>
+      '<a class="article-link" href="#vocabulary-view" data-vocab-path="' + esc(entry.path) + '">' +
+      '<strong>' + esc(entry.title) + '</strong>' +
+      '<span>' + esc(entry.date) + '　复习 →</span></a>'
+    ).join("");
+    list.querySelectorAll("[data-vocab-path]").forEach(link => {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        openContent(link.dataset.vocabPath, "vocabulary-view", "vocabulary");
       });
     });
   } catch (error) {
@@ -86,3 +112,4 @@ async function loadArticles() {
 }
 
 loadArticles();
+loadVocabulary();
