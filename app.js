@@ -1,43 +1,88 @@
-const OWNER="skytk926",REPO="lockback",BRANCH="main",$=id=>document.getElementById(id);
-const $status=$("save-status"),$button=$("save-button");
-const localToday=new Date();$("study-date").value=new Date(localToday-localToday.getTimezoneOffset()*60000).toISOString().slice(0,10);
-$("github-token").value=sessionStorage.getItem("lockback_token")||"";
-const headers=token=>({Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"});
-$("save-button").addEventListener("click",async()=>{
- const token=$("github-token").value.trim(),content=$("study-content").value.trim(),date=$("study-date").value;
- if(!token||!content||!date){$status.textContent="请填写日期、内容和 Token。";return}
- $button.disabled=true;$status.textContent="正在保存……";sessionStorage.setItem("lockback_token",token);
- const url="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/inbox/"+date+".json";
- try{
-  const h=headers(token),get=await fetch(url,{headers:h});let entries=[],sha;
-  if(get.status===200){const old=await get.json();sha=old.sha;const raw=atob(old.content.replace(/\n/g,""));entries=JSON.parse(decodeURIComponent(escape(raw)))}
-  else if(get.status!==404)throw Error("读取失败："+get.status+"，请检查 Token 权限");
-  entries.push({created_at:new Date().toISOString(),content});
-  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(entries,null,2)+"\n")));
-  const put=await fetch(url,{method:"PUT",headers:h,body:JSON.stringify({message:"Add Japanese study notes for "+date,content:encoded,branch:BRANCH,...(sha?{sha}:{})})});
-  if(!put.ok){const e=await put.json();throw Error(e.message||"GitHub 保存失败："+put.status)}
-  $("study-content").value="";$status.textContent="保存成功，已写入 GitHub。";
- }catch(e){$status.textContent=e.message}finally{$button.disabled=false}
-});
-function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function md(s){
- s=esc(s).replace(/^### (.+)$/gm,"<h3>$1</h3>").replace(/^## (.+)$/gm,"<h2>$1</h2>").replace(/^# (.+)$/gm,"<h1>$1</h1>");
- s=s.replace(/^&gt; (.+)$/gm,"<blockquote>$1</blockquote>").replace(/^[-*] (.+)$/gm,"<li>$1</li>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>");
- s=s.replace(/^(?!<h[1-3]>|<blockquote>|<li>)(.+)$/gm,"<p>$1</p>");
- s=s.replace(/(?:<li>.*?<\/li>\n?)+/gs,x=>"<ul>"+x+"</ul>");
- return s.replace(/\n{2,}/g,"");
+const SITE_BASE = new URL("./", document.currentScript.src);
+const RAW_BASE = "https://raw.githubusercontent.com/skytk926/lockback/main/";
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
 }
-async function openArticle(path){
- const view=$("article-view");view.hidden=false;view.innerHTML="<p>正在打开……</p>";view.scrollIntoView({behavior:"smooth"});
- try{const r=await fetch(path);if(!r.ok)throw Error("文章读取失败");view.innerHTML=md(await r.text())}catch(e){view.textContent=e.message}
+
+function md(source) {
+  const lines = esc(source).replace(/\r/g, "").split("\n");
+  const out = [];
+  let inList = false;
+  for (const line of lines) {
+    if (/^[-*] /.test(line)) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push("<li>" + line.slice(2).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</li>");
+      continue;
+    }
+    if (inList) { out.push("</ul>"); inList = false; }
+    if (!line.trim()) continue;
+    if (line.startsWith("### ")) out.push("<h3>" + line.slice(4) + "</h3>");
+    else if (line.startsWith("## ")) out.push("<h2>" + line.slice(3) + "</h2>");
+    else if (line.startsWith("# ")) out.push("<h1>" + line.slice(2) + "</h1>");
+    else out.push("<p>" + line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>") + "</p>");
+  }
+  if (inList) out.push("</ul>");
+  return out.join("\n");
 }
-async function loadArticles(){
- const list=$("article-list");
- try{
-  const r=await fetch("articles/index.json",{cache:"no-store"});if(!r.ok)throw Error("文章列表暂时无法读取");
-  const data=await r.json();if(!data.length){list.innerHTML='<p class="hint">还没有文章。先收集学习内容，自动整理后文章会出现在这里。</p>';return}
-  list.innerHTML=data.map(a=>'<a class="article-link" href="#article-view" data-path="'+encodeURIComponent(a.path)+'"><strong>'+esc(a.title)+'</strong><span>'+esc(a.date)+'　阅读 →</span></a>').join("");
-  list.querySelectorAll("[data-path]").forEach(a=>a.addEventListener("click",()=>openArticle(decodeURIComponent(a.dataset.path))));
- }catch(e){list.textContent=e.message}
+
+async function fetchTextWithFallback(path) {
+  const pageUrl = new URL(path, SITE_BASE);
+  try {
+    const response = await fetch(pageUrl.href, { cache: "no-store" });
+    if (response.ok) return await response.text();
+    throw new Error("网页文件返回 HTTP " + response.status);
+  } catch (pageError) {
+    const rawUrl = RAW_BASE + path.replace(/^\/+/, "");
+    try {
+      const response = await fetch(rawUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error("GitHub 文件返回 HTTP " + response.status);
+      return await response.text();
+    } catch (rawError) {
+      throw new Error("读取失败。网页地址：" + pageError.message + "；GitHub 源文件：" + rawError.message);
+    }
+  }
 }
+
+async function openArticle(path) {
+  const view = document.getElementById("article-view");
+  view.hidden = false;
+  view.innerHTML = "<p>正在打开文章……</p>";
+  view.scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    const safePath = path.split("/").map(encodeURIComponent).join("/");
+    const content = await fetchTextWithFallback("articles/" + safePath);
+    view.innerHTML = md(content);
+  } catch (error) {
+    view.textContent = error.message;
+  }
+}
+
+async function loadArticles() {
+  const list = document.getElementById("article-list");
+  try {
+    const raw = await fetchTextWithFallback("articles/index.json");
+    const articles = JSON.parse(raw);
+    if (!articles.length) {
+      list.innerHTML = '<p class="hint">目前还没有文章。</p>';
+      return;
+    }
+    list.innerHTML = articles.map(article =>
+      '<a class="article-link" href="#article-view" data-path="' + esc(article.path) + '">' +
+      '<strong>' + esc(article.title) + '</strong>' +
+      '<span>' + esc(article.date) + '　阅读 →</span></a>'
+    ).join("");
+    list.querySelectorAll("[data-path]").forEach(link => {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        openArticle(link.dataset.path);
+      });
+    });
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+
 loadArticles();
