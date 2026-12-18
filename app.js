@@ -8,7 +8,7 @@ function esc(s) {
 }
 
 function md(source) {
-  const lines = esc(source).replace(/&lt;ruby&gt;(.*?)&lt;rt&gt;(.*?)&lt;\\/rt&gt;&lt;\\/ruby&gt;/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\r/g, "").split("\n");
+  const lines = esc(source).replace(/&lt;ruby&gt;(.*?)&lt;rt&gt;(.*?)&lt;\/rt&gt;&lt;\/ruby&gt;/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/\r/g, "").split("\n");
   const out = [];
   let inList = false;
   for (const line of lines) {
